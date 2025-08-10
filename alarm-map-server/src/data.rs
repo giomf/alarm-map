@@ -1,46 +1,7 @@
+use alarm_map_types::{Address, Alarm, Coordinates, Time};
 use calamine::{Data, DataType, Reader, Xlsx, open_workbook};
 use chrono::NaiveDateTime;
-use serde::Serialize;
 use std::path::Path;
-
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct Alarm {
-    pub category: Category,
-    pub code: String,
-    pub address: Address,
-    pub coordinates: Coordinates,
-    pub time: Time,
-}
-
-#[derive(Debug, Clone, Default, Serialize)]
-pub enum Category {
-    #[default]
-    Fire,
-    TechnicalAid,
-    FirstAid,
-}
-
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct Address {
-    street: String,
-    house_number: Option<String>,
-    postal_code: String,
-    location: String,
-}
-
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct Coordinates {
-    north: f32,
-    east: f32,
-}
-
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct Time {
-    start: NaiveDateTime,
-    out: Option<NaiveDateTime>,
-    arrived: Option<NaiveDateTime>,
-    end: NaiveDateTime,
-}
 
 #[derive(Debug)]
 struct ColumnIndices {
@@ -58,16 +19,6 @@ struct ColumnIndices {
     coordinates_e: usize,
 }
 
-impl From<&str> for Category {
-    fn from(value: &str) -> Self {
-        match value {
-            "Brand Einsatz" => Self::Fire,
-            "Technischer Einsatz" => Self::TechnicalAid,
-            "Erstversorgung" => Self::FirstAid,
-            _ => unreachable!("Failed to convert {value} into enum value"),
-        }
-    }
-}
 impl ColumnIndices {
     fn new(headers: &[String]) -> Self {
         let find_index = |header_name: &str| -> usize {
@@ -173,11 +124,11 @@ fn parse_datetime_from_cell(row: &[Data], idx: usize, field_name: &str) -> Optio
 }
 
 /// Parse a coordinate value from an Excel cell
-fn parse_coordinate_from_cell(row: &[Data], idx: usize, field_name: &str) -> f32 {
+fn parse_coordinate_from_cell(row: &[Data], idx: usize, field_name: &str) -> f64 {
     row.get(idx)
         .and_then(|cell| match cell {
-            Data::Float(f) => Some(*f as f32),
-            Data::String(s) => s.parse::<f32>().ok(),
+            Data::Float(f) => Some(*f as f64),
+            Data::String(s) => s.parse::<f64>().ok(),
             _ => None,
         })
         .expect(&format!("Failed to get {} coordinate", field_name))

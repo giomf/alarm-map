@@ -25,6 +25,7 @@
           toolchain
           pkgs.cargo-sort
           pkgs.cargo-edit
+          pkgs.wasm-pack
         ];
       };
     };

@@ -1,13 +1,22 @@
 mod data;
-use axum::{Json, Router, extract::State, routing::get};
+use crate::data::read_excel;
+use alarm_map_types::Alarm;
+use axum::{
+    Json, Router,
+    extract::{Path, State},
+    http::{StatusCode, header},
+    response::{IntoResponse, Response},
+    routing::get,
+};
 use clap::Parser;
+use include_dir::{Dir, include_dir};
 use std::{path::PathBuf, sync::Arc};
 use tokio::sync::RwLock;
 use tower_http::trace::TraceLayer;
 use tracing::Level;
 use tracing_subscriber::EnvFilter;
 
-use crate::data::{Alarm, read_excel};
+static WASM_PKG: Dir<'_> = include_dir!("$OUT_DIR/wasm_pkg");
 
 #[derive(Parser)]
 #[command(name = "alarm-map-server")]
@@ -33,7 +42,7 @@ async fn main() {
     // Initialize tracing for better logging
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::from_default_env())
-        .with_max_level(Level::INFO)
+        .with_max_level(Level::DEBUG)
         .init();
 
     let cli = Cli::parse();
@@ -44,6 +53,8 @@ async fn main() {
 
     // Build our application with a route
     let app = Router::new()
+        .route("/", get(serve_index))
+        .route("/{*file}", get(serve_files))
         .route("/alarms", get(get_alarms))
         .with_state(state)
         .layer(TraceLayer::new_for_http());
@@ -55,7 +66,35 @@ async fn main() {
     axum::serve(listener, app).await.unwrap();
 }
 
-// Handler for GET /alarms
+async fn serve_index() -> Response {
+    get_files_from_wasm_pkg("index.html").await
+}
+
+async fn serve_files(Path(file_path): Path<String>) -> Response {
+    get_files_from_wasm_pkg(&file_path).await
+}
+
+async fn get_files_from_wasm_pkg(file_name: &str) -> Response {
+    let file = WASM_PKG.get_file(&file_name);
+
+    if file.is_none() {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+
+    let content_type = match file_name.split('.').last() {
+        Some("html") => "text/html",
+        Some("js") => "application/javascript",
+        Some("wasm") => "application/wasm",
+        _ => "application/octet-stream",
+    };
+
+    Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, content_type)
+        .body(file.unwrap().contents().into())
+        .unwrap()
+}
+
 async fn get_alarms(State(state): State<Arc<RwLock<AppState>>>) -> Json<Vec<Alarm>> {
     let state = state.read().await;
     Json(state.alarms.clone())

@@ -1,0 +1,17 @@
+[package]
+name = "alarm-map-frontend"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+gloo-events = "0.2.0"
+js-sys = "0.3.77"
+leaflet = "0.4.1"
+reqwest = { version = "0.12.22", features = ["json", "rustls-tls"], default-features = false  }
+wasm-bindgen = "0.2.100"
+wasm-bindgen-futures = "0.4.50"
+web-sys = { version = "0.3.77", features = ["Headers", "Request", "RequestInit", "RequestMode", "Response", "Window", "console"] }
+alarm-map-types = { path = "../alarm-map-types" }
