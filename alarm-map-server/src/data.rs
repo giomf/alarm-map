@@ -1,8 +1,9 @@
-use calamine::{open_workbook, Data, DataType, Reader, Xlsx};
+use calamine::{Data, DataType, Reader, Xlsx, open_workbook};
 use chrono::NaiveDateTime;
+use serde::Serialize;
 use std::path::Path;
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct Alarm {
     pub category: Category,
     pub code: String,
@@ -11,7 +12,7 @@ pub struct Alarm {
     pub time: Time,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub enum Category {
     #[default]
     Fire,
@@ -19,7 +20,7 @@ pub enum Category {
     FirstAid,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct Address {
     street: String,
     house_number: Option<String>,
@@ -27,13 +28,13 @@ pub struct Address {
     location: String,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct Coordinates {
     north: f32,
     east: f32,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct Time {
     start: NaiveDateTime,
     out: Option<NaiveDateTime>,
